@@ -1,0 +1,24 @@
+experiment:
+  num_runs: 30
+  data_sizes: [100000, 1000000, 10000000]  # 100KB, 1MB, 10MB
+  algorithms: ['huffman', 'lz77', 'lzss', 'autoencoder', 'zstandard']
+  
+hardware:
+  device_name: "raspberry_pi_4"
+  cpu_cores: 4
+  memory_mb: 4096
+  frequency_mhz: 1500
+
+datasets:
+  - name: "gas_sensors"
+    source: "UCI"
+    url: "https://archive.ics.uci.edu/ml/machine-learning-databases/00422/gas_sensor_array_drift.zip"
+  
+  - name: "air_quality"
+    source: "UCI" 
+    url: "https://archive.ics.uci.edu/ml/machine-learning-databases/00501/PRSA2017_Data_20130301-20170228.zip"
+
+metrics:
+  energy_measurement: true
+  temperature_monitoring: true
+  memory_profiling: true

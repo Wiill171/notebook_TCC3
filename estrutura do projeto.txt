@@ -1,0 +1,22 @@
+compression-benchmark/
+│
+├── requirements.txt
+├── config.yaml
+├── main.py
+├── compression_algorithms.py
+├── data_generator.py
+├── experiment_runner.py
+├── metrics_collector.py
+├── results_analyzer.py
+├── utils.py
+│
+├── datasets/
+│   ├── download_datasets.py
+│   └── preprocess_data.py
+│
+├── results/
+│   ├── raw_data/
+│   └── processed_data/
+│
+└── notebooks/
+    └── analysis.ipynb

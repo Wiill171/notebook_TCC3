@@ -1,0 +1,135 @@
+# Célula 1: Introdução
+"""
+# Comparação de Técnicas de Compressão de Dados para Edge Computing
+
+Este notebook compara diferentes técnicas de compressão de dados (LZ77, Huffman, e modelos baseados em redes neurais) aplicadas a dados simulados de sensores térmicos, comuns em dispositivos como ESP32 e Arduino. Serão utilizados Python, arquivos Excel para armazenamento, e TensorFlow Lite para compressão neural.
+"""
+
+# Célula 2: Importação de bibliotecas
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import tensorflow as tf
+from tensorflow import keras
+import lzma
+import zlib
+import heapq
+import time
+
+# Célula 3: Simulação de dados de sensores térmicos
+np.random.seed(42)
+dados_sensor = np.random.normal(loc=25, scale=2, size=1000)  # Temperatura simulada
+df = pd.DataFrame({'temperatura': dados_sensor})
+df.to_excel('dados_sensor.xlsx', index=False)
+print("Dados simulados e salvos em Excel.")
+
+# Célula 4: Função de compressão Huffman
+class HuffmanNode:
+    def __init__(self, freq, symbol, left=None, right=None):
+        self.freq = freq
+        self.symbol = symbol
+        self.left = left
+        self.right = right
+        self.code = ''
+
+def build_huffman_tree(data):
+    freq = {}
+    for c in data:
+        freq[c] = freq.get(c, 0) + 1
+    heap = [HuffmanNode(f, s) for s, f in freq.items()]
+    heapq.heapify(heap)
+    while len(heap) > 1:
+        left = heapq.heappop(heap)
+        right = heapq.heappop(heap)
+        merged = HuffmanNode(left.freq + right.freq, None, left, right)
+        heapq.heappush(heap, merged)
+    return heap[0]
+
+def huffman_codes(node, val='', codes={}):
+    if node is None:
+        return
+    if node.symbol is not None:
+        codes[node.symbol] = val
+    huffman_codes(node.left, val + '0', codes)
+    huffman_codes(node.right, val + '1', codes)
+    return codes
+
+def huffman_compress(data):
+    tree = build_huffman_tree(data)
+    codes = huffman_codes(tree)
+    compressed = ''.join([codes[c] for c in data])
+    return compressed, codes
+
+# Célula 5: Compressão LZ77 (usando zlib)
+def lz77_compress(data):
+    return zlib.compress(data.encode())
+
+# Célula 6: Compressão Neural (Autoencoder TensorFlow Lite)
+from tensorflow.keras import layers
+
+# Normalização dos dados
+dados_norm = (dados_sensor - dados_sensor.min()) / (dados_sensor.max() - dados_sensor.min())
+
+# Modelo Autoencoder simples
+input_dim = 1
+encoding_dim = 2
+
+autoencoder = keras.Sequential([
+    layers.Input(shape=(input_dim,)),
+    layers.Dense(encoding_dim, activation='relu'),
+    layers.Dense(input_dim, activation='linear')
+])
+autoencoder.compile(optimizer='adam', loss='mse')
+
+# Treinamento
+autoencoder.fit(dados_norm.reshape(-1,1), dados_norm.reshape(-1,1), epochs=50, verbose=0)
+
+# Compressão
+encoded_data = autoencoder.layers[1](dados_norm.reshape(-1,1)).numpy()
+
+# Célula 7: Medindo taxas de compressão e tempo
+dados_str = ','.join([str(x) for x in dados_sensor])
+start = time.time()
+lz77_data = lz77_compress(dados_str)
+lz77_time = time.time() - start
+
+start = time.time()
+huff_data, huff_codes = huffman_compress(dados_str)
+huff_time = time.time() - start
+
+start = time.time()
+encoded_data = autoencoder.layers[1](dados_norm.reshape(-1,1)).numpy()
+neural_time = time.time() - start
+
+print(f"LZ77: {len(lz77_data)} bytes, tempo: {lz77_time:.4f}s")
+print(f"Huffman: {len(huff_data)//8} bytes (aprox), tempo: {huff_time:.4f}s")
+print(f"Neural: {encoded_data.nbytes} bytes, tempo: {neural_time:.4f}s")
+
+# Célula 8: Gráficos comparativos
+labels = ['LZ77', 'Huffman', 'Neural']
+sizes = [len(lz77_data), len(huff_data)//8, encoded_data.nbytes]
+tempos = [lz77_time, huff_time, neural_time]
+
+plt.figure(figsize=(10,5))
+plt.subplot(1,2,1)
+plt.bar(labels, sizes)
+plt.title('Tamanho dos Dados Comprimidos')
+plt.ylabel('Bytes')
+
+plt.subplot(1,2,2)
+plt.bar(labels, tempos)
+plt.title('Tempo de Compressão')
+plt.ylabel('Segundos')
+plt.tight_layout()
+plt.show()
+
+# Célula 9: Conclusão
+"""
+## Conclusão
+
+- **LZ77**: Rápido e eficiente para dados sequenciais.
+- **Huffman**: Boa compressão para dados com padrões repetitivos.
+- **Neural (Autoencoder)**: Promissor para compressão adaptativa, especialmente em Edge Computing com TensorFlow Lite.
+
+Este notebook pode ser adaptado para rodar em microcontroladores como ESP32/Arduino usando MicroPython e TensorFlow Lite Micro.
+"""
